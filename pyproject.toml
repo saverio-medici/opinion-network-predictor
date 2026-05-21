@@ -1,0 +1,40 @@
+[project]
+name = "opinion-network-predictor"
+version = "1.0.0"
+description = "Early Warning System per la previsione della frammentazione di reti sociali adattive in Echo Chambers tramite Surrogate Modeling con Random Forest."
+readme = "README.md"
+requires-python = ">=3.11,<3.14"
+authors = [
+    { name = "Saverio Medici" },
+    { name = "Stefano Micera" },
+]
+
+dependencies = [
+    "networkx==3.4.2",
+    "numpy==2.2.6",
+    "scipy==1.15.3",
+    "pandas==2.2.3",
+    "scikit-learn==1.8.0",
+    "matplotlib==3.10.8",
+    "seaborn==0.13.2",
+    "joblib==1.5.1",
+    "tqdm==4.67.1",
+    "ipywidgets==8.1.5",
+]
+
+# Strumenti opzionali per aprire ed eseguire analisi_risultati.ipynb.
+# Installazione:  pip install ".[notebook]"
+[project.optional-dependencies]
+notebook = [
+    "jupyterlab>=4.2",
+    "ipykernel>=6.29",
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+# Il progetto non e' una libreria: il toml serve solo a dichiarare le
+# dipendenze, quindi non viene impacchettato alcun modulo Python.
+[tool.setuptools]
+packages = []
