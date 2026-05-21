@@ -5,10 +5,6 @@
 >
 > Early Warning System to anticipate the fragmentation of adaptive social
 > networks into *Echo Chambers*, via *Surrogate Modeling* with a Random Forest.
-
-Progetto d'esame — *Reti e sistemi complessi: dai social network alle reti neurali*
-Politecnico di Torino, A.a. 2025/2026 — Stefano Micera, Saverio Medici.
-
 ---
 
 ## Italiano
