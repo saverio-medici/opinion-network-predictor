@@ -33,7 +33,6 @@ opinion-network-predictor/
 ├── analisi_risultati.ipynb    # Analisi esplorativa, grafici e valutazione del modello
 ├── data/dataset.csv           # Dataset generato (gia' incluso)
 ├── models/rf_model.pkl        # Modello addestrato (gia' incluso)
-├── img/                       # Figure usate nella relazione
 ├── pyproject.toml             # Dipendenze del progetto (versioni fissate)
 ├── requirements.txt           # Elenco dipendenze (alternativa non pinnata)
 └── README.md
@@ -123,7 +122,6 @@ opinion-network-predictor/
 ├── analisi_risultati.ipynb    # Exploratory analysis, plots and model evaluation
 ├── data/dataset.csv           # Generated dataset (already included)
 ├── models/rf_model.pkl        # Trained model (already included)
-├── img/                       # Figures used in the report
 ├── pyproject.toml             # Project dependencies (pinned versions)
 ├── requirements.txt           # Dependency list (unpinned alternative)
 └── README.md
