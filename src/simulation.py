@@ -4,8 +4,8 @@ import random
 from itertools import islice
 from networkx.algorithms.community import girvan_newman, modularity
 
-# Numero massimo di livelli di partizione esplorati da Girvan-Newman.
-# GN ha costo O(m^2 n): si limita l'esplorazione per contenere il costo.
+# Maximum number of partition levels explored by Girvan–Newman.
+# GN costs O(m^2 n), so limit the search to bound its cost.
 GN_MAX_LEVELS = 6
 
 
@@ -18,7 +18,7 @@ def create_network(n, topo_type, avg_degree):
     elif topo_type == "BA":
         G = nx.barabasi_albert_graph(n, max(1, int(avg_degree / 2)))
     else:
-        raise ValueError("Topologia non supportata")
+        raise ValueError("Unsupported topology")
 
     for node in G.nodes:
         G.nodes[node]['opinion'] = random.uniform(-1.0, 1.0)
@@ -26,28 +26,28 @@ def create_network(n, topo_type, avg_degree):
 
 
 def community_partition(G, max_levels=GN_MAX_LEVELS):
-    """Community detection con l'algoritmo di Girvan-Newman (Parte 4).
+    """Community detection with the Girvan–Newman algorithm (Part 4).
 
-    Rimuove progressivamente gli archi a edge-betweenness massima e tiene la
-    partizione a modularita' Q massima fra i primi `max_levels` livelli. Per un
-    grafo gia' disconnesso la partizione di partenza di Girvan-Newman coincide
-    con le componenti connesse (non esistono archi inter-comunita' da rimuovere):
-    in quel caso la si restituisce direttamente. Ritorna (partizione, Q).
+    Progressively remove edges with maximum edge betweenness and retain the
+    partition with the highest modularity Q among the first `max_levels` levels.
+    For an already disconnected graph, Girvan–Newman's starting partition is its
+    connected components (there are no inter-community edges to remove); in that
+    case return it directly. Returns (partition, Q).
     """
-    base = [set(c) for c in nx.connected_components(G)] # componenti connesse del grafo
+    base = [set(c) for c in nx.connected_components(G)] # Connected components of the graph
     if G.number_of_nodes() == 0 or G.number_of_edges() == 0:
         return base, 0.0
 
     n = G.number_of_nodes()
-    largest = max(len(c) for c in base) # componente connessa più grande
-    # Grafo gia' frammentato: la partizione GN di partenza sono le componenti connesse.
+    largest = max(len(c) for c in base) # Largest connected component
+    # Already fragmented graph: the initial GN partition is the connected components.
     if len(base) > 1 and largest <= 0.5 * n:
         return base, modularity(G, base)
 
     best_part = base
     best_Q = modularity(G, base) if len(base) > 1 else -1.0
-    for communities in islice(girvan_newman(G), max_levels): # grafo diviso in 7 comunità al massimo
-        part = [set(c) for c in communities] # dice a quale gruppo appartiene il signolo nodo
+    for communities in islice(girvan_newman(G), max_levels): # Graph split into at most seven communities
+        part = [set(c) for c in communities] # Records which group each node belongs to
         Q = modularity(G, part)
         if Q > best_Q:
             best_Q, best_part = Q, part
@@ -60,18 +60,18 @@ def compute_features(G, with_modularity=True):
     components = list(nx.connected_components(G))
     largest_cc = max(components, key=len) if components else []
 
-    # Calcolata sul sottografo della componente gigante (connesso per costruzione):
-    # e' sempre definita quando la gigante ha almeno 2 nodi.
+    # Computed on the giant component, which is connected by construction.
+    # It is defined whenever the giant component has at least two nodes.
     path_len = nx.average_shortest_path_length(G.subgraph(largest_cc)) if len(largest_cc) > 1 else 0.0
 
-    # L'assortativita' e' indefinita (NaN) se la varianza delle opinioni sugli
-    # endpoint degli archi e' nulla (consenso): NaN e' truthy, quindi un semplice
-    # `or 0.0` non lo intercetterebbe.
+    # Assortativity is undefined (NaN) if opinions have zero variance at the edge
+    # endpoints (consensus). NaN is truthy, so a simple
+    # `or 0.0` would not catch it.
     assort = nx.numeric_assortativity_coefficient(G, 'opinion') if G.number_of_edges() > 0 else 0.0
     if assort is None or np.isnan(assort):
         assort = 0.0
 
-    # Modularita' della struttura in comunita' a t=10 (Girvan-Newman, feature Parte 4).
+    # Community modularity at t=10 (Girvan–Newman, Part 4 feature).
     modularity_q = community_partition(G)[1] if with_modularity else 0.0
 
     return {
@@ -89,19 +89,19 @@ def compute_features(G, with_modularity=True):
 
 
 def detect_echo_chamber(G, epsilon, threshold=0.90):
-    """Rilevazione delle echo chamber via Girvan-Newman + modularita' (Parte 4).
+    """Echo-chamber detection using Girvan–Newman and modularity (Part 4).
 
-    Una rete e' frammentata in echo chamber se la partizione in comunita' soddisfa
-    DUE condizioni:
-      1. coerenza interna: ciascuna comunita' (size > 1) ha spread di opinione <= epsilon
-         per almeno una frazione `threshold` dei nodi;
-      2. separazione fra comunita': le opinioni MEDIE di almeno due comunita' distano
-         piu' di epsilon (le camere sono in disaccordo, non un unico consenso).
+    A network is fragmented into echo chambers if its community partition meets
+    TWO conditions:
+      1. Internal cohesion: communities (size > 1) with opinion spread <= epsilon
+         account for at least a fraction `threshold` of the nodes considered.
+      2. Separation between communities: the MEAN opinions of at least two
+         communities differ by more than epsilon (the chambers disagree).
 
-    La condizione 2 e' essenziale: la community detection spezza SEMPRE il grafo, ma
-    senza disaccordo fra i gruppi si tratta di consenso, non di echo chamber.
+    The second condition is essential: community detection always partitions the
+    graph. Without disagreement between groups, the outcome is consensus.
 
-    Ritorna (is_echo_chamber: int, num_communities: int, modularity_Q: float).
+    Returns (is_echo_chamber: int, num_communities: int, modularity_Q: float).
     """
     communities, Q = community_partition(G)
 
@@ -110,7 +110,7 @@ def detect_echo_chamber(G, epsilon, threshold=0.90):
         return 0, len(communities), Q
 
     means = [np.mean([G.nodes[n]['opinion'] for n in c]) for c in valid]
-    if (max(means) - min(means)) <= epsilon:        # comunita' d'accordo -> consenso
+    if (max(means) - min(means)) <= epsilon:        # Communities agree -> consensus
         return 0, len(communities), Q
 
     total_valid = sum(len(c) for c in valid)

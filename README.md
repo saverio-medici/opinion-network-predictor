@@ -3,14 +3,9 @@
 > Early-warning system that, from the early topological metrics of an adaptive
 > social network, predicts whether it will collapse into *Echo Chambers*
 > (classification) and *how much* it will polarize (regression).
-> 
-> Sistema di allerta precoce che, dalle sole metriche topologiche osservate nelle
-> prime fasi di una rete sociale adattiva, prevede se essa collasserà in *Echo
-> Chambers* (classificazione) e *quanto* si polarizzerà (regressione).
 
 ---
 
-## English
 
 ### Description
 
@@ -112,113 +107,3 @@ Simulation parameters: `N = 300`, `ε = 0.5`, `μ = 0.3`, average degree random 
 `[4, 12]`, features at `t = 10`, label at `t = 50`, 500 simulations × 3 topologies
 = **1500**. Hyperparameters selected via `GridSearchCV` (RF, SVR) and marginal
 likelihood maximization (GPR).
-
----
-
-## Italiano
-
-### Descrizione
-
-Il progetto studia la **polarizzazione ideologica** come transizione di fase
-topologica in reti sociali adattive. Un simulatore ad agenti accoppia la dinamica
-delle opinioni di **Deffuant** (a confidenza limitata) con un **rewiring** ibrido
-(chiusura triadica + ricerca globale vincolata): gli archi fra opinioni distanti
-si spezzano e si riallacciano fra nodi simili.
-
-Invece di integrare l'intera dinamica, si adotta il paradigma del **Surrogate
-Modeling**: la simulazione completa è eseguita una sola volta per costruire il
-dataset, poi due modelli imparano a leggere l'esito asintotico a `t = 50` dalle
-sole metriche topologiche precoci a `t = 10`, in modo **topology-agnostic** (senza
-conoscere il modello generativo della rete). Doppio deliverable:
-
-- **Classificatore Random Forest** — *la rete diventerà un Echo Chamber? (sì/no)*.
-  L'etichetta a `t = 50` è calcolata via **community detection di Girvan–Newman**
-  e **modularità Q**: la rete è frammentata se le comunità sono internamente coese
-  *e* in disaccordo fra loro (le opinioni medie di almeno due comunità distano
-  più di `ε`).
-- **Surrogati di regressione SVR e GPR** — *quanto* si polarizzerà, ovvero la
-  deviazione standard delle opinioni a `t = 50`.
-
-### Struttura del progetto
-
-```text
-opinion-network-predictor/
-├── src/
-│   ├── simulation.py            # create_network, run_step, compute_features,
-│   │                            #   community_partition, detect_echo_chamber
-│   ├── generate_dataset.py      # esperimento Monte Carlo -> data/dataset.csv (1500 sim.)
-│   ├── train_predictor.py       # addestra RF + SVR + GPR -> models/*.pkl
-│   └── analisi_risultati.ipynb  # analisi esplorativa, grafici e valutazione
-├── data/dataset.csv             # dataset generato (già incluso)
-├── models/
-│   ├── rf_model.pkl             # Random Forest (classificazione)
-│   ├── svr_model.pkl            # Support Vector Regression
-│   └── gpr_model.pkl            # Gaussian Process Regression
-├── img/                         # figure prodotte dal notebook
-├── pyproject.toml               # dipendenze (versioni fissate)
-└── README.md
-```
-
-### Requisiti
-
-- **Python 3.11, 3.12 o 3.13** (`scikit-learn==1.8.0`, usato per serializzare i
-  modelli, richiede ≥3.11; le wheel pinnate non coprono ancora 3.14).
-- Dipendenze dichiarate in [`pyproject.toml`](pyproject.toml) con versioni esatte.
-
-### Installazione
-
-```powershell
-# Dalla cartella del progetto
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1        # Windows / PowerShell
-# source .venv/bin/activate          # Linux / macOS
-
-python -m pip install --upgrade pip
-pip install .                        # dipendenze dal pyproject.toml
-pip install ".[notebook]"            # (opzionale) JupyterLab + ipykernel
-```
-
-Se PowerShell blocca l'attivazione: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
-
-### Utilizzo
-
-Tutti gli script e il notebook usano percorsi relativi (`../data`, `../models`,
-`../img`) e import diretti (`from simulation import ...`): vanno eseguiti **dalla
-cartella `src/`**.
-
-```powershell
-cd src
-python generate_dataset.py     # rigenera data/dataset.csv — ATTENZIONE: ~10h
-                               #   (Girvan–Newman gira a t=10 e a t=50 per ogni run)
-python train_predictor.py      # riaddestra e salva rf_/svr_/gpr_model.pkl
-jupyter lab analisi_risultati.ipynb
-```
-
-`data/dataset.csv` e i tre modelli `.pkl` sono **già inclusi**: il notebook può
-essere eseguito senza rigenerarli.
-
-### Risultati principali
-
-- **Classificazione (RF):** accuratezza **96.3%**, *recall* sulla classe Echo
-  Chamber **98%** (test set di 300 reti).
-- **Regressione (polarizzazione finale):** R² = **0.982** (SVR) e **0.986** (GPR).
-- **Vulnerabilità per topologia:** Barabási–Albert **86.4%**, Erdős–Rényi
-  **65.4%**, Watts–Strogatz **50.4%** di reti sfociate in Echo Chamber.
-
-### Modello dei dati
-
-Ogni riga di `data/dataset.csv` è una simulazione. **Feature di input (a `t = 10`)**:
-`avg_degree`, `std_degree`, `max_degree`, `clustering`, `num_components`,
-`giant_comp_size`, `path_length`, `assortativity`, `opinion_std`, `modularity`
-(10 in totale). **Colonne a `t = 50`** (escluse dalle feature per evitare data
-leakage): `target_echo_chamber` (etichetta), `opinion_polarization_t50` (target di
-regressione), `num_communities_t50`, `modularity_q_t50`. **Identificativi**:
-`topology`, `sim_id`.
-
-Parametri della simulazione: `N = 300`, `ε = 0.5`, `μ = 0.3`, grado medio casuale
-in `[4, 12]`, feature a `t = 10`, etichetta a `t = 50`, 500 simulazioni × 3
-topologie = **1500**. Iperparametri scelti via `GridSearchCV` (RF, SVR) e massima
-verosimiglianza marginale (GPR).
-
-
-
